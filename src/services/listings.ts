@@ -35,7 +35,9 @@ function mapListingDoc(docSnap: QueryDocumentSnapshot<DocumentData>): SurplusBag
     discountedPrice,
     discountPercent,
     imageUrl: data.imageUrl || 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=600&h=400&fit=crop',
-    bagType: (data.bagType || 'Mixed') as BagType,
+    // Same fallback as the mobile app's mapper — the two used to disagree
+    // ('Mixed' here vs 'meal' there) for one and the same untyped listing.
+    bagType: (data.bagType || 'meal') as BagType,
     quantityRemaining: data.quantity || 0,
     pickupStart: data.pickupStart || '18:00',
     pickupEnd: data.pickupEnd || '21:00',

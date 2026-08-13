@@ -3,7 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Ticket, Clock } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { getReservations, updateReservationStatus } from '@/services/reservations';
+import { cancelReservation, getReservations, updateReservationStatus } from '@/services/reservations';
 import { Reservation, ReservationStatus } from '@/types';
 
 function ReservationCard({
@@ -67,7 +67,7 @@ function ReservationCard({
             onClick={() => onReject(reservation.id)}
             className="flex-1 rounded-lg border border-error px-4 py-2.5 text-sm font-semibold text-error transition-colors hover:bg-error/5"
           >
-            Reject
+            Decline
           </button>
           <button
             onClick={() => onAccept(reservation.id)}
@@ -78,16 +78,10 @@ function ReservationCard({
         </div>
       )}
 
-      {reservation.status === 'preparing' && (
-        <button
-          onClick={() => onAdvance(reservation.id, 'ready')}
-          className="w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-        >
-          Mark ready for pickup
-        </button>
-      )}
-
-      {reservation.status === 'ready' && (
+      {/* Once accepted, the only thing left is handing it over. 'ready' is a
+          legacy status from before that middle step was removed — in-flight
+          reservations on it still need a way to be closed out. */}
+      {(reservation.status === 'preparing' || reservation.status === 'ready') && (
         <button
           onClick={() => onAdvance(reservation.id, 'completed')}
           className="w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
@@ -116,6 +110,16 @@ export default function OrdersPage() {
     },
   });
 
+  // Rejecting goes through cancelReservation, not a bare status write, so the
+  // bags the customer had reserved go back on sale.
+  const rejectMutation = useMutation({
+    mutationFn: (id: string) => cancelReservation(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['merchant-reservations'] });
+      queryClient.invalidateQueries({ queryKey: ['merchant-listings'] });
+    },
+  });
+
   const activeReservations = (reservations ?? []).filter((o) => o.status !== 'completed' && o.status !== 'cancelled');
 
   return (
@@ -137,7 +141,7 @@ export default function OrdersPage() {
               key={reservation.id}
               reservation={reservation}
               onAccept={(id) => updateStatusMutation.mutate({ id, status: 'preparing' })}
-              onReject={(id) => updateStatusMutation.mutate({ id, status: 'cancelled' })}
+              onReject={(id) => rejectMutation.mutate(id)}
               onAdvance={(id, status) => updateStatusMutation.mutate({ id, status })}
             />
           ))}

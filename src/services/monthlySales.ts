@@ -1,11 +1,8 @@
 import { collection, doc, getDocs, increment, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { MonthlySales, Reservation } from '@/types';
+import { salesMonthOf, salesMonthsAgo } from '@/lib/salesMonth';
 import { getReservations } from './reservations';
-
-function monthKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
 
 function rollupId(storeId: string, key: string): string {
   return `${storeId}_${key}`;
@@ -22,8 +19,7 @@ function itemCount(reservation: Reservation): number {
  * contributes to the total once.
  */
 export async function recordCompletedReservation(reservation: Reservation): Promise<void> {
-  const createdAt = new Date(reservation.createdAt);
-  const key = monthKey(createdAt);
+  const { month: key, year, monthIndex } = salesMonthOf(new Date(reservation.createdAt));
   const docRef = doc(db, 'monthlySales', rollupId(reservation.storeId, key));
 
   await setDoc(
@@ -32,8 +28,8 @@ export async function recordCompletedReservation(reservation: Reservation): Prom
       storeId: reservation.storeId,
       storeName: reservation.storeName,
       month: key,
-      year: createdAt.getFullYear(),
-      monthIndex: createdAt.getMonth(),
+      year,
+      monthIndex,
       totalRevenue: increment(reservation.total),
       orderCount: increment(1),
       itemsSold: increment(itemCount(reservation)),
@@ -68,18 +64,16 @@ export async function getMonthlySales(storeId: string, monthsBack = 6): Promise<
     });
   }
 
-  const now = new Date();
   const result: MonthlySales[] = [];
   for (let i = monthsBack - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = monthKey(d);
+    const { month: key, year, monthIndex } = salesMonthsAgo(i);
     result.push(
       byMonth.get(key) ?? {
         storeId,
         storeName: '',
         month: key,
-        year: d.getFullYear(),
-        monthIndex: d.getMonth(),
+        year,
+        monthIndex,
         totalRevenue: 0,
         orderCount: 0,
         itemsSold: 0,
@@ -101,11 +95,10 @@ export async function backfillMonthlySales(storeId: string): Promise<void> {
 
   const totals = new Map<string, { year: number; monthIndex: number; revenue: number; orders: number; items: number; storeName: string }>();
   for (const r of completed) {
-    const createdAt = new Date(r.createdAt);
-    const key = monthKey(createdAt);
+    const { month: key, year, monthIndex } = salesMonthOf(new Date(r.createdAt));
     const entry = totals.get(key) ?? {
-      year: createdAt.getFullYear(),
-      monthIndex: createdAt.getMonth(),
+      year,
+      monthIndex,
       revenue: 0,
       orders: 0,
       items: 0,

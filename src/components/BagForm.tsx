@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ImagePlus } from 'lucide-react';
-import { BAG_TYPES } from '@/types';
+import { BAG_TYPES, BAG_TYPE_LABELS } from '@/types';
 
 const TIME_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -161,7 +161,7 @@ export function BagForm({ defaultValues, existingImageUrl, submitLabel, showQuan
                     value === type ? 'border-brand bg-brand-light text-brand' : 'border-border bg-surface text-muted'
                   }`}
                 >
-                  {type}
+                  {BAG_TYPE_LABELS[type]}
                 </button>
               ))}
             </div>

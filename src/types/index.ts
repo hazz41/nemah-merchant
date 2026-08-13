@@ -37,8 +37,24 @@ export interface Store {
 
 // ─── Surplus Bag (formerly Product) ──────────────────────────────────────────
 
-export type BagType = 'Meals' | 'Baked Goods' | 'Groceries' | 'Desserts' | 'Mixed';
-export const BAG_TYPES: BagType[] = ['Meals', 'Baked Goods', 'Groceries', 'Desserts', 'Mixed'];
+// Canonical food-category taxonomy, shared verbatim with the mobile app
+// (foods/src/types/index.ts). These ids are what a listing's `bagType` field
+// stores, and what the customer app's category filters compare against — so a
+// bag published here has to use the same vocabulary or it matches nothing in
+// the app customers actually browse. The web dashboard previously had its own
+// unrelated set ('Meals' | 'Baked Goods' | 'Mixed' | …) with zero overlap.
+export type BagType = 'burger' | 'meal' | 'bakery' | 'groceries' | 'desserts' | 'drinks';
+export const BAG_TYPES: BagType[] = ['burger', 'meal', 'bakery', 'groceries', 'desserts', 'drinks'];
+
+/** Display labels for the ids above — the ids themselves are storage keys, not copy. */
+export const BAG_TYPE_LABELS: Record<BagType, string> = {
+  burger: 'Burger',
+  meal: 'Meal',
+  bakery: 'Bakery',
+  groceries: 'Groceries',
+  desserts: 'Desserts',
+  drinks: 'Drinks',
+};
 
 export interface SurplusBag {
   id: string;

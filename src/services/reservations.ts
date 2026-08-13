@@ -1,6 +1,7 @@
 import { collection, getDocs, getDoc, doc, updateDoc, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Reservation, ReservationStatus } from '@/types';
+import { adjustListingQuantity } from './listings';
 import { recordCompletedReservation } from './monthlySales';
 
 /**
@@ -57,9 +58,18 @@ export async function getReservationById(id: string): Promise<Reservation> {
 
 /**
  * Updates the status of an existing reservation.
+ *
+ * Note this does NOT restock a cancellation — use `cancelReservation` for
+ * that, which is what the Reject button goes through.
  */
 export async function updateReservationStatus(id: string, status: ReservationStatus): Promise<Reservation> {
   const docRef = doc(db, 'reservations', id);
+  const before = await getReservationById(id);
+
+  // Completing an already-completed reservation a second time would add its
+  // revenue to the month's total twice over.
+  if (status === 'completed' && before.status === 'completed') return before;
+
   await updateDoc(docRef, { status });
   const reservation = await getReservationById(id);
 
@@ -68,4 +78,36 @@ export async function updateReservationStatus(id: string, status: ReservationSta
   }
 
   return reservation;
+}
+
+/**
+ * Cancels a reservation and returns its items to their listings.
+ *
+ * A merchant rejecting an order used to go straight through
+ * `updateReservationStatus('cancelled')`, which wrote the status and nothing
+ * else — the reserved units were simply gone, and a one-unit bag rejected once
+ * stayed sold out forever. Mirrors the mobile app's `cancelReservation`.
+ */
+export async function cancelReservation(id: string): Promise<Reservation> {
+  const reservation = await getReservationById(id);
+
+  // Cancelling something already finished would restock it a second time —
+  // inventing inventory outright in the 'completed' case, where the food has
+  // already been handed over.
+  if (reservation.status === 'cancelled' || reservation.status === 'completed') return reservation;
+
+  const docRef = doc(db, 'reservations', id);
+  await updateDoc(docRef, { status: 'cancelled' as ReservationStatus });
+
+  for (const item of reservation.items) {
+    if (item.bagId) {
+      try {
+        await adjustListingQuantity(item.bagId, item.quantity);
+      } catch (err) {
+        console.error(`Failed to restock bag ${item.bagId}`, err);
+      }
+    }
+  }
+
+  return { ...reservation, status: 'cancelled' };
 }
