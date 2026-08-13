@@ -91,10 +91,10 @@ export default function AnalyticsPage() {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={(monthlySales ?? []).map((m) => ({ label: MONTH_LABELS[m.monthIndex], revenue: m.totalRevenue }))}>
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#737373', fontSize: 12 }} />
-                  <YAxis tickLine={false} axisLine={false} tick={{ fill: '#737373', fontSize: 12 }} allowDecimals={false} />
-                  <Tooltip cursor={{ fill: '#fce4e8' }} formatter={(value) => [`${Number(value).toFixed(2)} JOD`, 'Revenue']} />
-                  <Bar dataKey="revenue" fill="#e85d75" radius={[6, 6, 0, 0]} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#7A7B80', fontSize: 12 }} />
+                  <YAxis tickLine={false} axisLine={false} tick={{ fill: '#7A7B80', fontSize: 12 }} allowDecimals={false} />
+                  <Tooltip cursor={{ fill: '#FDECE8' }} formatter={(value) => [`${Number(value).toFixed(2)} JOD`, 'Revenue']} />
+                  <Bar dataKey="revenue" fill="#D6472C" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -119,10 +119,10 @@ export default function AnalyticsPage() {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={barData}>
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#737373', fontSize: 12 }} />
-                  <YAxis tickLine={false} axisLine={false} tick={{ fill: '#737373', fontSize: 12 }} allowDecimals={false} />
-                  <Tooltip cursor={{ fill: '#fce4e8' }} />
-                  <Bar dataKey="count" fill="#e85d75" radius={[6, 6, 0, 0]} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#7A7B80', fontSize: 12 }} />
+                  <YAxis tickLine={false} axisLine={false} tick={{ fill: '#7A7B80', fontSize: 12 }} allowDecimals={false} />
+                  <Tooltip cursor={{ fill: '#FDECE8' }} />
+                  <Bar dataKey="count" fill="#D6472C" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

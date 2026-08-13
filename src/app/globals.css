@@ -1,25 +1,26 @@
 @import "tailwindcss";
 
-/* Nemah brand palette — ported from foods/src/theme/colors.ts so the
-   dashboard matches the mobile app's identity. Light-only for v1 (the
-   mobile app itself has no dark mode either). */
+/* Nemah brand palette — ported from foods/src/theme/tokens.ts (the
+   approved home-screen mockup palette) so the dashboard matches the
+   mobile app's identity. Light-only for v1 (the mobile app itself has
+   no dark mode either). */
 :root {
-  --background: #fff7f5;
+  --background: #ffffff;
   --surface: #ffffff;
 
-  --brand: #e85d75;
-  --brand-dark: #c9435a;
-  --brand-light: #fce4e8;
+  --brand: #d6472c;
+  --brand-dark: #b63c25;
+  --brand-light: #fdece8;
 
-  --accent: #f4a261;
+  --accent: #f5a524;
 
-  --ink: #242424;
-  --muted: #737373;
+  --ink: #15161a;
+  --muted: #7a7b80;
 
-  --border: #f0dfe1;
+  --border: #e8e8ea;
 
   --success: #4caf50;
-  --warning: #f4a261;
+  --warning: #f5a524;
   --error: #d9534f;
 }
 
