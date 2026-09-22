@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutDashboard, Ticket, Package, Leaf, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useOrderAlerts } from '@/context/OrderAlertsContext';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Overview', icon: LayoutDashboard },
@@ -16,6 +17,7 @@ const NAV_ITEMS = [
 export function Sidebar() {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
+  const { pendingCount } = useOrderAlerts();
 
   return (
     <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-border bg-surface">
@@ -37,6 +39,11 @@ export function Sidebar() {
             >
               <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
               {label}
+              {href === '/orders' && pendingCount > 0 && (
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-xs font-semibold text-white">
+                  {pendingCount}
+                </span>
+              )}
             </Link>
           );
         })}

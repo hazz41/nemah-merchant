@@ -54,3 +54,13 @@ export async function updateStoreCategory(storeId: string, category: StoreCatego
   const docRef = doc(db, 'users', storeId);
   await updateDoc(docRef, { category });
 }
+
+/**
+ * Updates the merchant's profile picture. Writes to the same "avatarUrl"
+ * field the mobile app and customer-facing store cards read (see
+ * getStoreById's `logoUrl` mapping above).
+ */
+export async function updateStoreAvatar(storeId: string, avatarUrl: string): Promise<void> {
+  const docRef = doc(db, 'users', storeId);
+  await updateDoc(docRef, { avatarUrl });
+}

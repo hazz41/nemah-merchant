@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Store, Settings as SettingsIcon, LogOut } from 'lucide-react';
+import { Store, Settings as SettingsIcon, LogOut, Camera } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { getStoreById, updateStoreOpenStatus, updateStoreCategory } from '@/services/stores';
+import { getStoreById, updateStoreOpenStatus, updateStoreCategory, updateStoreAvatar } from '@/services/stores';
+import { uploadAvatarImage } from '@/services/storage';
 import { STORE_CATEGORIES, StoreCategory } from '@/types';
 
 export default function SettingsPage() {
@@ -21,15 +22,41 @@ export default function SettingsPage() {
   const [pendingOpen, setPendingOpen] = useState<boolean | null>(null);
   const isOpen = pendingOpen ?? store?.isOpen ?? true;
 
-  const [category, setCategory] = useState<StoreCategory | null>(null);
+  // Same override pattern as pendingOpen above: null means "trust the server
+  // value". Deriving during render rather than seeding state from an effect
+  // avoids a setState-in-effect (which also renders twice on every load).
+  const [categoryOverride, setCategoryOverride] = useState<StoreCategory | null>(null);
+  const category = categoryOverride ?? store?.category ?? null;
   const [savingCategory, setSavingCategory] = useState(false);
 
-  // Store data loads asynchronously, so seed local selection once it arrives.
-  useEffect(() => {
-    if (store?.category && category === null) {
-      setCategory(store.category);
+  // Same override pattern — shows the new photo immediately while it uploads
+  // rather than waiting on the refetch.
+  const [avatarOverride, setAvatarOverride] = useState<string | null>(null);
+  const avatarUrl = avatarOverride ?? store?.logoUrl ?? null;
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !user?.id) return;
+
+    setAvatarError(null);
+    setUploadingAvatar(true);
+    setAvatarOverride(URL.createObjectURL(file));
+    try {
+      const url = await uploadAvatarImage(file, user.id, store?.logoUrl);
+      await updateStoreAvatar(user.id, url);
+      await queryClient.invalidateQueries({ queryKey: ['store', user.id] });
+    } catch (err) {
+      console.error('Failed to update profile picture', err);
+      setAvatarError('Failed to upload photo. Try again.');
+    } finally {
+      setAvatarOverride(null);
+      setUploadingAvatar(false);
     }
-  }, [store?.category, category]);
+  }
 
   async function handleToggleOpen() {
     const next = !isOpen;
@@ -45,16 +72,18 @@ export default function SettingsPage() {
 
   async function handleSelectCategory(next: StoreCategory) {
     if (!user?.id || next === category) return;
-    const previous = category;
-    setCategory(next);
+    setCategoryOverride(next);
     setSavingCategory(true);
     try {
       await updateStoreCategory(user.id, next);
       await queryClient.invalidateQueries({ queryKey: ['store', user.id] });
     } catch (err) {
       console.error('Failed to update restaurant type', err);
-      setCategory(previous);
     } finally {
+      // Either way the refetched store doc is the truth now — on success it
+      // carries the new value, on failure the old one. Dropping the override
+      // stops it masking changes made from another device later.
+      setCategoryOverride(null);
       setSavingCategory(false);
     }
   }
@@ -64,12 +93,37 @@ export default function SettingsPage() {
       <h1 className="text-2xl font-semibold text-ink">Settings</h1>
 
       <div className="flex items-center gap-4 border-b border-border pb-6">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-light text-xl font-semibold text-brand">
-          {(user?.name ?? 'K').charAt(0).toUpperCase()}
-        </div>
+        <button
+          type="button"
+          onClick={() => avatarInputRef.current?.click()}
+          disabled={uploadingAvatar}
+          className="group relative h-16 w-16 shrink-0 rounded-full disabled:opacity-70"
+          aria-label="Change profile picture"
+        >
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatarUrl} alt="Restaurant profile" className="h-16 w-16 rounded-full object-cover" />
+          ) : (
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-light text-xl font-semibold text-brand">
+              {(user?.name ?? 'K').charAt(0).toUpperCase()}
+            </div>
+          )}
+          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 opacity-0 transition-opacity group-hover:bg-black/30 group-hover:opacity-100">
+            <Camera size={18} className="text-white" />
+          </span>
+        </button>
+        <input
+          ref={avatarInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleAvatarChange}
+          className="hidden"
+        />
         <div>
           <p className="font-semibold text-ink">{user?.name ?? 'Kitchen Partner'}</p>
           <p className="text-sm text-muted">{user?.email}</p>
+          {uploadingAvatar && <p className="mt-0.5 text-xs text-muted">Uploading photo…</p>}
+          {avatarError && <p className="mt-0.5 text-xs text-error">{avatarError}</p>}
         </div>
       </div>
 

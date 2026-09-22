@@ -1,8 +1,41 @@
-import { collection, getDocs, getDoc, doc, updateDoc, query, where } from 'firebase/firestore';
+import {
+  collection,
+  getDocs,
+  getDoc,
+  doc,
+  updateDoc,
+  query,
+  where,
+  onSnapshot,
+  DocumentData,
+  QueryDocumentSnapshot,
+} from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Reservation, ReservationStatus } from '@/types';
 import { adjustListingQuantity } from './listings';
 import { recordCompletedReservation } from './monthlySales';
+
+/**
+ * Maps a raw Firestore "reservations" doc to the Reservation shape used across the UI.
+ */
+function mapReservationDoc(docSnap: QueryDocumentSnapshot<DocumentData>): Reservation {
+  const data = docSnap.data();
+  return {
+    id: docSnap.id,
+    customerId: data.customerId,
+    customerName: data.customerName,
+    storeId: data.storeId,
+    storeName: data.storeName,
+    items: data.items,
+    status: data.status,
+    total: data.total,
+    savedAmount: data.savedAmount ?? 0,
+    pickupCode: data.pickupCode,
+    pickupWindow: data.pickupWindow,
+    notes: data.notes,
+    createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt,
+  } as Reservation;
+}
 
 /**
  * Fetches reservations, optionally filtered by storeId.
@@ -17,23 +50,23 @@ export async function getReservations(filter?: { storeId?: string }): Promise<Re
 
   const querySnapshot = await getDocs(q);
 
-  return querySnapshot.docs.map((docSnap) => {
-    const data = docSnap.data();
-    return {
-      id: docSnap.id,
-      customerId: data.customerId,
-      customerName: data.customerName,
-      storeId: data.storeId,
-      storeName: data.storeName,
-      items: data.items,
-      status: data.status,
-      total: data.total,
-      savedAmount: data.savedAmount ?? 0,
-      pickupCode: data.pickupCode,
-      pickupWindow: data.pickupWindow,
-      notes: data.notes,
-      createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt,
-    } as Reservation;
+  return querySnapshot.docs.map(mapReservationDoc);
+}
+
+/**
+ * Subscribes to all reservations for a given store in real-time — the same
+ * subscription the mobile app runs, and what drives the dashboard's new-order
+ * alerts. Returns an unsubscribe function.
+ */
+export function subscribeToStoreReservations(
+  storeId: string,
+  callback: (reservations: Reservation[]) => void,
+): () => void {
+  const reservationsRef = collection(db, 'reservations');
+  const q = query(reservationsRef, where('storeId', '==', storeId));
+
+  return onSnapshot(q, (querySnapshot) => {
+    callback(querySnapshot.docs.map(mapReservationDoc));
   });
 }
 
